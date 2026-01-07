@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casse Tête Game</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Styles temporaires pour le chargement */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+            font-size: 1.5rem;
+            color: #66FCF1;
+        }
+        
+        .error-message {
+            color: #ff4757;
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid #ff4757;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Modal Connexion -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2><i class="fas fa-sign-in-alt"></i> Connexion</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginUsername">Nom d'utilisateur</label>
+                    <input type="text" id="loginUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Mot de passe</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-sign-in-alt"></i> Se connecter
+                </button>
+                <p id="loginError" class="error-message"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Inscription -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2><i class="fas fa-user-plus"></i> Inscription</h2>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="registerUsername">Nom d'utilisateur</label>
+                    <input type="text" id="registerUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Mot de passe</label>
+                    <input type="password" id="registerPassword" required>
+                </div>
+                <div class="form-group">
+                    <label for="gender">Sexe</label>
+                    <select id="gender" required>
+                        <option value="">Choisir...</option>
+                        <option value="M">Homme</option>
+                        <option value="F">Femme</option>
+                        <option value="O">Autre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="age">Âge</label>
+                    <input type="number" id="age" min="9" required>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> S'inscrire
+                </button>
+                <p id="registerError" class="error-message"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- En-tête avec connexion -->
+    <header>
+        <div class="container header-container">
+                <div class="logo">
+                <h1><img src="ChatGPT Image 7 janv. 2026, 11_33_22.png" alt="Logo" class="site-logo"> Casse Tête Game</h1>
+            </div>
+            <div class="user-section">
+                <span id="welcomeMessage"></span>
+                <button id="loginBtn" class="btn btn-secondary">
+                    <i class="fas fa-sign-in-alt"></i> Connexion
+                </button>
+                <button id="registerBtn" class="btn btn-secondary">
+                    <i class="fas fa-user-plus"></i> Inscription
+                </button>
+                <button id="logoutBtn" class="btn btn-secondary" style="display: none;">
+                    <i class="fas fa-sign-out-alt"></i> Déconnexion
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main>
+        <div class="container">
+            <!-- Menu principal des jeux -->
+            <section id="gameMenu" class="game-menu">
+                <h2><i class="fas fa-gamepad"></i> Choisissez votre jeu</h2>
+                <p class="subtitle">Chaque jeu sauvegarde automatiquement votre progression</p>
+                
+                <div class="games-grid">
+                    <!-- AzerType -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-keyboard"></i>
+                        </div>
+                        <h3>AzerType</h3>
+                        <p>Tapez des mots rapidement avant que le temps ne s'écoule</p>
+                        <div class="game-score">
+                            <span>Meilleur score:</span>
+                            <span id="azertypeScore">0</span>
+                        </div>
+                        <button class="btn btn-game" onclick="loadAndStartGame('azertype')">
+                            Jouer <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+
+                    <!-- Devinette -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-question"></i>
+                        </div>
+                        <h3>Devinette</h3>
+                        <p>Devinez le mot caché dans la phrase</p>
+                        <div class="game-score">
+                            <span>Meilleur score:</span>
+                            <span id="devinetteScore">0</span>
+                        </div>
+                        <button class="btn btn-game" onclick="loadAndStartGame('devinette')">
+                            Jouer <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+
+                    <!-- Labyrinthe -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-th"></i>
+                        </div>
+                        <h3>Labyrinthe</h3>
+                        <p>Atteignez la sortie avant la fin du temps</p>
+                        <div class="game-score">
+                            <span>Meilleur score:</span>
+                            <span id="labyrintheScore">0</span>
+                        </div>
+                        <button class="btn btn-game" onclick="loadAndStartGame('labyrinthe')">
+                            Jouer <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+
+                    <!-- Memory -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-images"></i>
+                        </div>
+                        <h3>Memory</h3>
+                        <p>Trouvez les paires d'images en 10 secondes</p>
+                        <div class="game-score">
+                            <span>Meilleur score:</span>
+                            <span id="memoryScore">0</span>
+                        </div>
+                        <button class="btn btn-game" onclick="loadAndStartGame('memory')">
+                            Jouer <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+
+                    <!-- QCM -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-list-ol"></i>
+                        </div>
+                        <h3>Devinette QCM</h3>
+                        <p>Choisissez la bonne réponse parmi 5 options</p>
+                        <div class="game-score">
+                            <span>Meilleur score:</span>
+                            <span id="qcmScore">0</span>
+                        </div>
+                        <button class="btn btn-game" onclick="loadAndStartGame('qcm')">
+                            Jouer <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Zone de jeu (cachée par défaut) -->
+            <section id="gameArea" class="game-area" style="display: none;">
+                <div class="game-header">
+                    <button id="backToMenu" class="btn btn-secondary">
+                        <i class="fas fa-home"></i> Accueil
+                    </button>
+                    <h2 id="gameTitle"></h2>
+                    <div class="game-stats">
+                        <span id="timer">Temps: --</span>
+                        <span id="currentScore">Score: 0</span>
+                    </div>
+                </div>
+
+                <!-- Contenu spécifique au jeu -->
+                <div id="gameContent" class="loading">
+                    <!-- Définir le favicon à partir du logo existant (encode le nom si nécessaire) -->
+                    <script>
+                        (function setFaviconFromLogo(){
+                            try {
+                                var logoImg = document.querySelector('.logo .site-logo');
+                                if (!logoImg) return;
+                                var href = logoImg.getAttribute('src');
+                                if (!href) return;
+                                // Encoder l'URL pour gérer les espaces/caractères spéciaux
+                                var encoded = encodeURI(href);
+                                var link = document.createElement('link');
+                                link.rel = 'icon';
+                                link.type = 'image/png';
+                                link.href = encoded;
+                                document.head.appendChild(link);
+                            } catch (e) {
+                                console.warn('Favicon non défini :', e);
+                            }
+                        })();
+                    </script>
+                </div>
+
+                <div class="game-controls">
+                    <button id="pauseBtn" class="btn btn-secondary">
+                        <i class="fas fa-pause"></i> Pause
+                    </button>
+                    <button id="restartBtn" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i> Rejouer
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Casse Tête Game réaliser par Yanis SONON- Développé pour faire réfléchir © 2026</p>
+        </div>
+    </footer>
+
+    <!-- Scripts principaux -->
+    <script src="js/storage.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/menu.js"></script>
+    
+    <!-- Script de gestion des jeux -->
+    <script>
+        // Fonction pour charger et démarrer un jeu
+        async function loadAndStartGame(gameName) {
+            console.log(`Chargement du jeu: ${gameName}`);
+            
+            try {
+                // Cacher le menu
+                document.getElementById('gameMenu').style.display = 'none';
+                
+                // Afficher la zone de jeu
+                const gameArea = document.getElementById('gameArea');
+                gameArea.style.display = 'block';
+                
+                // Mettre à jour le titre
+                const titles = {
+                    'azertype': 'AzerType - Tapez rapidement !',
+                    'devinette': 'Devinette - Trouvez le mot caché',
+                    'labyrinthe': 'Labyrinthe - Trouvez la sortie',
+                    'memory': 'Memory - Trouvez les paires',
+                    'qcm': 'QCM - Choisissez la bonne réponse'
+                };
+                document.getElementById('gameTitle').textContent = titles[gameName] || gameName;
+                
+                // Afficher un message de chargement
+                document.getElementById('gameContent').innerHTML = '<div class="loading">Chargement du jeu...</div>';
+                
+                // Charger le script du jeu
+                await loadScript(`js/${gameName}.js`);
+                
+                // Initialiser le jeu
+                switch(gameName) {
+                    case 'azertype':
+                        if (typeof initAzerType === 'function') {
+                            initAzerType();
+                        }
+                        break;
+                    case 'devinette':
+                        if (typeof initDevinette === 'function') {
+                            initDevinette();
+                        }
+                        break;
+                    case 'labyrinthe':
+                        if (typeof initLabyrinthe === 'function') {
+                            initLabyrinthe();
+                        }
+                        break;
+                    case 'memory':
+                        if (typeof initMemory === 'function') {
+                            initMemory();
+                        }
+                        break;
+                    case 'qcm':
+                        if (typeof initQCM === 'function') {
+                            initQCM();
+                        }
+                        break;
+                }
+                
+            } catch (error) {
+                console.error('Erreur de chargement:', error);
+                document.getElementById('gameContent').innerHTML = `
+                    <div class="error-message">
+                        <h3>Erreur de chargement</h3>
+                        <p>Impossible de charger le jeu. Vérifiez la console pour plus de détails.</p>
+                        <button onclick="returnToMenu()" class="btn btn-primary">Retour au menu</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Fonction utilitaire pour charger un script
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                // Vérifier si le script est déjà chargé
+                const existingScript = document.querySelector(`script[src="${src}"]`);
+                if (existingScript) {
+                    resolve();
+                    return;
+                }
+                
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error(`Erreur de chargement du script: ${src}`));
+                document.head.appendChild(script);
+            });
+        }
+
+        // Fonction pour retourner au menu
+        function returnToMenu() {
+            document.getElementById('gameArea').style.display = 'none';
+            document.getElementById('gameMenu').style.display = 'block';
+        }
+
+        // Gérer le bouton retour
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('backToMenu').addEventListener('click', returnToMenu);
+            
+            // Initialiser les scores au chargement
+            setTimeout(() => {
+                if (typeof updateScores === 'function') {
+                    updateScores();
+                }
+            }, 100);
+        });
+
+        // Gérer les erreurs globales
+        window.addEventListener('error', function(e) {
+            console.error('Erreur globale:', e.message, 'dans', e.filename, 'ligne', e.lineno);
+        });
+    </script>
+</body>
+</html>

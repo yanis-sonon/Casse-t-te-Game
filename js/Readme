@@ -1,0 +1,32 @@
+# Améliorations apportées
+
+## 1. Inscription depuis la page principale
+- Ajout d'un lien "Inscrivez-vous" dans le modal de connexion
+- Ajout d'un lien "Connectez-vous" dans le modal d'inscription
+- Navigation fluide entre les deux formulaires
+
+## 2. Sauvegarde automatique des parties en cours
+- Système de sauvegarde amélioré avec timestamp
+- Sauvegarde automatique quand l'utilisateur quitte la page
+- Indication visuelle des jeux avec partie en cours
+- Reprise possible après fermeture du navigateur
+
+## 3. Labyrinthe complexe
+- Grille agrandie à 15x15 cases
+- 3 niveaux de difficulté progressifs
+- Ajout de pièges (-10 secondes)
+- Téléporteurs pour déplacements surprises
+- Pénalité pour trop de mouvements
+- Indications de contrôle améliorées
+- Objectif : atteindre la sortie en 5 minutes
+
+## 4. Contrôles améliorés
+- Flèches directionnelles ou ZQSD pour le déplacement
+- Espace pour mettre en pause
+- Indications claires à l'écran
+
+## Fonctionnalités clés
+- Score sauvegardé même si la partie n'est pas terminée
+- Félicitations pour les nouveaux records
+- Pause/reprise à tout moment
+- Design responsive et accessible
