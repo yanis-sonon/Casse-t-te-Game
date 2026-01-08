@@ -14,6 +14,7 @@ class AuthManager {
         document.getElementById('loginBtn').addEventListener('click', () => this.showModal('login'));
         document.getElementById('registerBtn').addEventListener('click', () => this.showModal('register'));
         document.getElementById('logoutBtn').addEventListener('click', () => this.logout());
+        document.getElementById('profileBtn').addEventListener('click', () => this.showProfile());
 
         // Fermer les modals
         document.querySelectorAll('.close').forEach(closeBtn => {
@@ -76,6 +77,11 @@ class AuthManager {
             this.updateUI();
             document.getElementById('loginForm').reset();
             this.showMessage('Connexion réussie !', 'success');
+            
+            // Mettre à jour les scores dans le menu
+            if (typeof updateScores === 'function') {
+                updateScores();
+            }
         } else {
             document.getElementById('loginError').textContent = result.message;
         }
@@ -111,12 +117,15 @@ class AuthManager {
         const result = StorageManager.registerUser(username, password, gender, age);
         
         if (result.success) {
-            // Auto-connexion après inscription
-            StorageManager.authenticateUser(username, password);
             this.hideModals();
             this.updateUI();
             document.getElementById('registerForm').reset();
             this.showMessage('Inscription réussie ! Vous êtes maintenant connecté.', 'success');
+            
+            // Mettre à jour les scores dans le menu
+            if (typeof updateScores === 'function') {
+                updateScores();
+            }
         } else {
             document.getElementById('registerError').textContent = result.message;
         }
@@ -126,6 +135,25 @@ class AuthManager {
         StorageManager.logoutUser();
         this.updateUI();
         this.showMessage('Déconnexion réussie', 'info');
+        
+        // Mettre à jour les scores dans le menu
+        if (typeof updateScores === 'function') {
+            updateScores();
+        }
+    }
+
+    showProfile() {
+        // Cacher le menu principal
+        document.getElementById('gameMenu').style.display = 'none';
+        document.getElementById('gameArea').style.display = 'none';
+        
+        // Afficher la section profil
+        document.getElementById('profileSection').style.display = 'block';
+        
+        // Charger les données du profil
+        if (typeof loadProfileData === 'function') {
+            loadProfileData();
+        }
     }
 
     updateUI() {
@@ -134,17 +162,24 @@ class AuthManager {
         const loginBtn = document.getElementById('loginBtn');
         const registerBtn = document.getElementById('registerBtn');
         const logoutBtn = document.getElementById('logoutBtn');
+        const profileBtn = document.getElementById('profileBtn');
 
         if (user) {
             welcomeMessage.textContent = `Bonjour, ${user.username}`;
             loginBtn.style.display = 'none';
             registerBtn.style.display = 'none';
             logoutBtn.style.display = 'inline-block';
+            if (profileBtn) profileBtn.style.display = 'inline-block';
         } else {
             welcomeMessage.textContent = '';
             loginBtn.style.display = 'inline-block';
             registerBtn.style.display = 'inline-block';
             logoutBtn.style.display = 'none';
+            if (profileBtn) profileBtn.style.display = 'none';
+            
+            // Cacher la section profil si elle est visible
+            document.getElementById('profileSection').style.display = 'none';
+            document.getElementById('gameMenu').style.display = 'block';
         }
     }
 
@@ -177,7 +212,9 @@ class AuthManager {
         setTimeout(() => {
             message.style.animation = 'slideOut 0.3s ease';
             setTimeout(() => {
-                document.body.removeChild(message);
+                if (message.parentNode) {
+                    document.body.removeChild(message);
+                }
             }, 300);
         }, 3000);
     }
@@ -187,3 +224,9 @@ class AuthManager {
 document.addEventListener('DOMContentLoaded', () => {
     new AuthManager();
 });
+
+// Fonction pour mettre à jour le bouton profil (appelée depuis d'autres scripts)
+function updateProfileButton() {
+    const authManager = new AuthManager();
+    authManager.updateUI();
+}

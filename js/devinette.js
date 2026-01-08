@@ -399,14 +399,18 @@ class DevinetteGame {
     }
 
     updateDisplay() {
-        document.getElementById('level').textContent = this.level;
-        document.getElementById('streak').textContent = this.correctStreak;
-        document.getElementById('attempts').textContent = this.attempts;
-        
-        // Mettre à jour l'en-tête
-        document.getElementById('currentScore').textContent = `Score: ${this.score}`;
-        document.getElementById('timer').textContent = `Temps: ${this.timeLeft}s`;
-        
+        const levelEl = document.getElementById('level');
+        const streakEl = document.getElementById('streak');
+        const attemptsEl = document.getElementById('attempts');
+        const currentScoreEl = document.getElementById('currentScore');
+        const timerEl = document.getElementById('timer');
+
+        if (levelEl) levelEl.textContent = this.level;
+        if (streakEl) streakEl.textContent = this.correctStreak;
+        if (attemptsEl) attemptsEl.textContent = this.attempts;
+        if (currentScoreEl) currentScoreEl.textContent = `Score: ${this.score}`;
+        if (timerEl) timerEl.textContent = `Temps: ${this.timeLeft}s`;
+
         // Mettre à jour les cœurs
         this.updateHearts();
     }
@@ -416,7 +420,8 @@ class DevinetteGame {
         for (let i = 0; i < 5; i++) {
             hearts[i] = i < this.attempts ? '❤️' : '💔';
         }
-        document.getElementById('attempts').innerHTML = hearts.join('');
+        const attemptsEl = document.getElementById('attempts');
+        if (attemptsEl) attemptsEl.innerHTML = hearts.join('');
     }
 
     showMessage(text, type) {

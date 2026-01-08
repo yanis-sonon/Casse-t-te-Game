@@ -441,17 +441,25 @@ class QCMGame {
     }
 
     updateDisplay() {
-        document.getElementById('level').textContent = this.level;
-        document.getElementById('score').textContent = this.score;
-        document.getElementById('correct').textContent = `${this.correctAnswers}/${this.currentQuestion}`;
+        const levelEl = document.getElementById('level');
+        const scoreEl = document.getElementById('score');
+        const correctEl = document.getElementById('correct');
+        const progressBar = document.querySelector('.progress-bar');
+        const progressText = document.querySelector('.progress-text');
+        const currentScoreEl = document.getElementById('currentScore');
+        const timerEl = document.getElementById('timer');
+
+        if (levelEl) levelEl.textContent = this.level;
+        if (scoreEl) scoreEl.textContent = this.score;
+        if (correctEl) correctEl.textContent = `${this.correctAnswers}/${this.currentQuestion}`;
         
         // Mettre à jour la barre de progression
-        document.querySelector('.progress-bar').style.width = `${((this.currentQuestion + 1) / this.totalQuestions) * 100}%`;
-        document.querySelector('.progress-text').textContent = `Question ${this.currentQuestion + 1}/${this.totalQuestions}`;
+        if (progressBar) progressBar.style.width = `${((this.currentQuestion + 1) / this.totalQuestions) * 100}%`;
+        if (progressText) progressText.textContent = `Question ${this.currentQuestion + 1}/${this.totalQuestions}`;
         
         // Mettre à jour l'en-tête
-        document.getElementById('currentScore').textContent = `Score: ${this.score}`;
-        document.getElementById('timer').textContent = `Temps: ${this.timeLeft}s`;
+        if (currentScoreEl) currentScoreEl.textContent = `Score: ${this.score}`;
+        if (timerEl) timerEl.textContent = `Temps: ${this.timeLeft}s`;
     }
 
     showMessage(text, type) {

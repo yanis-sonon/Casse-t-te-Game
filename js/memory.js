@@ -410,13 +410,19 @@ class MemoryGame {
     }
 
     updateDisplay() {
-        document.getElementById('level').textContent = this.level;
-        document.getElementById('moves').textContent = this.moves;
-        document.getElementById('pairs').textContent = `${this.matchedPairs}/${this.gridSize * this.gridSize / 2}`;
+        const levelEl = document.getElementById('level');
+        const movesEl = document.getElementById('moves');
+        const pairsEl = document.getElementById('pairs');
+        const currentScoreEl = document.getElementById('currentScore');
+        const timerEl = document.getElementById('timer');
+
+        if (levelEl) levelEl.textContent = this.level;
+        if (movesEl) movesEl.textContent = this.moves;
+        if (pairsEl) pairsEl.textContent = `${this.matchedPairs}/${this.gridSize * this.gridSize / 2}`;
         
         // Mettre à jour l'en-tête
-        document.getElementById('currentScore').textContent = `Score: ${this.score}`;
-        document.getElementById('timer').textContent = `Temps: ${this.timeLeft}s`;
+        if (currentScoreEl) currentScoreEl.textContent = `Score: ${this.score}`;
+        if (timerEl) timerEl.textContent = `Temps: ${this.timeLeft}s`;
     }
 
     showMessage(text, type) {

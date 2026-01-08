@@ -5,6 +5,7 @@ const StorageManager = {
         USERS: 'game_users',
         CURRENT_USER: 'current_user',
         SCORES: 'game_scores',
+        GAME_STATS: 'game_stats',
         GAME_STATES: 'game_states'
     },
 
@@ -16,8 +17,8 @@ const StorageManager = {
         if (!localStorage.getItem(this.KEYS.SCORES)) {
             localStorage.setItem(this.KEYS.SCORES, JSON.stringify({}));
         }
-        if (!localStorage.getItem(this.KEYS.GAME_STATES)) {
-            localStorage.setItem(this.KEYS.GAME_STATES, JSON.stringify({}));
+        if (!localStorage.getItem(this.KEYS.GAME_STATS)) {
+            localStorage.setItem(this.KEYS.GAME_STATS, JSON.stringify({}));
         }
     },
 
@@ -31,14 +32,19 @@ const StorageManager = {
 
         const newUser = {
             username,
-            password, // Note: En production, il faudrait hacher le mot de passe
+            password,
             gender,
             age: parseInt(age),
-            createdAt: new Date().toISOString()
+            createdAt: new Date().toISOString(),
+            lastLogin: new Date().toISOString()
         };
 
         users.push(newUser);
         localStorage.setItem(this.KEYS.USERS, JSON.stringify(users));
+        
+        // Connecter automatiquement
+        this.authenticateUser(username, password);
+        
         return { success: true };
     },
 
@@ -47,7 +53,17 @@ const StorageManager = {
         const user = users.find(u => u.username === username && u.password === password);
         
         if (user) {
-            const userData = { username: user.username, gender: user.gender, age: user.age };
+            // Mettre à jour la date de dernière connexion
+            user.lastLogin = new Date().toISOString();
+            this.updateUser(user);
+            
+            const userData = { 
+                username: user.username, 
+                gender: user.gender, 
+                age: user.age,
+                createdAt: user.createdAt,
+                lastLogin: user.lastLogin
+            };
             localStorage.setItem(this.KEYS.CURRENT_USER, JSON.stringify(userData));
             return { success: true, user: userData };
         }
@@ -67,6 +83,17 @@ const StorageManager = {
     getUsers() {
         const usersJson = localStorage.getItem(this.KEYS.USERS);
         return usersJson ? JSON.parse(usersJson) : [];
+    },
+
+    updateUser(updatedUser) {
+        const users = this.getUsers();
+        const index = users.findIndex(u => u.username === updatedUser.username);
+        if (index !== -1) {
+            users[index] = updatedUser;
+            localStorage.setItem(this.KEYS.USERS, JSON.stringify(users));
+            return true;
+        }
+        return false;
     },
 
     // Scores
@@ -104,50 +131,180 @@ const StorageManager = {
         return scoresJson ? JSON.parse(scoresJson) : {};
     },
 
-    // États de jeu
-    saveGameState(game, state) {
+    // Statistiques de jeu
+    saveGameStats(game, stats) {
         const user = this.getCurrentUser();
         if (!user) return false;
 
-        const states = this.getGameStates();
+        const allStats = this.getGameStats();
         const username = user.username;
 
-        if (!states[username]) states[username] = {};
-        states[username][game] = state;
+        if (!allStats[username]) allStats[username] = {};
+        if (!allStats[username][game]) {
+            allStats[username][game] = {
+                gamesPlayed: 0,
+                totalPlayTime: 0,
+                bestScore: 0,
+                lastPlayed: null
+            };
+        }
 
-        localStorage.setItem(this.KEYS.GAME_STATES, JSON.stringify(states));
+        // Mettre à jour les statistiques
+        const gameStats = allStats[username][game];
+        gameStats.gamesPlayed += stats.gamesPlayed || 0;
+        gameStats.totalPlayTime += stats.playTime || 0;
+        
+        if (stats.score > gameStats.bestScore) {
+            gameStats.bestScore = stats.score;
+        }
+        
+        gameStats.lastPlayed = new Date().toISOString();
+
+        localStorage.setItem(this.KEYS.GAME_STATS, JSON.stringify(allStats));
+        return true;
+    },
+
+    getGameStats(username = null) {
+        const statsJson = localStorage.getItem(this.KEYS.GAME_STATS);
+        const allStats = statsJson ? JSON.parse(statsJson) : {};
+        
+        if (username) {
+            return allStats[username] || {};
+        }
+        
+        return allStats;
+    },
+
+    // États de parties (sauvegardes)
+    getGameStates() {
+        const statesJson = localStorage.getItem(this.KEYS.GAME_STATES);
+        return statesJson ? JSON.parse(statesJson) : {};
+    },
+
+    saveGameState(game, state) {
+        const user = this.getCurrentUser();
+        const owner = user ? user.username : '_global';
+
+        const allStates = this.getGameStates();
+        if (!allStates[owner]) allStates[owner] = {};
+        allStates[owner][game] = state;
+
+        localStorage.setItem(this.KEYS.GAME_STATES, JSON.stringify(allStates));
         return true;
     },
 
     loadGameState(game) {
         const user = this.getCurrentUser();
-        if (!user) return null;
+        const owner = user ? user.username : '_global';
 
-        const states = this.getGameStates();
-        const username = user.username;
-
-        return states[username] && states[username][game] ? states[username][game] : null;
+        const allStates = this.getGameStates();
+        if (allStates[owner] && allStates[owner][game]) {
+            return allStates[owner][game];
+        }
+        return null;
     },
 
     deleteGameState(game) {
         const user = this.getCurrentUser();
-        if (!user) return false;
+        const owner = user ? user.username : '_global';
 
-        const states = this.getGameStates();
-        const username = user.username;
-
-        if (states[username] && states[username][game]) {
-            delete states[username][game];
-            localStorage.setItem(this.KEYS.GAME_STATES, JSON.stringify(states));
+        const allStates = this.getGameStates();
+        if (allStates[owner] && allStates[owner][game]) {
+            delete allStates[owner][game];
+            localStorage.setItem(this.KEYS.GAME_STATES, JSON.stringify(allStates));
             return true;
         }
-
         return false;
     },
 
-    getGameStates() {
-        const statesJson = localStorage.getItem(this.KEYS.GAME_STATES);
-        return statesJson ? JSON.parse(statesJson) : {};
+    getUserGameStats(username) {
+        const stats = this.getGameStats();
+        return stats[username] || {};
+    },
+
+    updateUserStats(username, game, score, playTime = 0) {
+        const stats = this.getGameStats();
+        if (!stats[username]) stats[username] = {};
+        if (!stats[username][game]) {
+            stats[username][game] = {
+                gamesPlayed: 0,
+                totalPlayTime: 0,
+                bestScore: 0,
+                lastPlayed: null
+            };
+        }
+
+        const gameStats = stats[username][game];
+        gameStats.gamesPlayed++;
+        gameStats.totalPlayTime += playTime;
+        
+        if (score > gameStats.bestScore) {
+            gameStats.bestScore = score;
+        }
+        
+        gameStats.lastPlayed = new Date().toISOString();
+        
+        // Sauvegarder aussi le score séparément
+        this.saveScore(game, score);
+        
+        localStorage.setItem(this.KEYS.GAME_STATS, JSON.stringify(stats));
+        return gameStats;
+    },
+
+    getUserStats(username) {
+        const user = username ? { username } : this.getCurrentUser();
+        if (!user) return null;
+
+        const scores = this.getScores();
+        const stats = this.getGameStats();
+        const userScores = scores[user.username] || {};
+        const userStats = stats[user.username] || {};
+
+        return {
+            username: user.username,
+            scores: userScores,
+            gameStats: userStats
+        };
+    },
+
+    deleteUserStats(username) {
+        const user = username ? { username } : this.getCurrentUser();
+        if (!user) return false;
+
+        const scores = this.getScores();
+        const stats = this.getGameStats();
+
+        delete scores[user.username];
+        delete stats[user.username];
+
+        localStorage.setItem(this.KEYS.SCORES, JSON.stringify(scores));
+        localStorage.setItem(this.KEYS.GAME_STATS, JSON.stringify(stats));
+        
+        return true;
+    },
+
+    // Fonctions utilitaires
+    getTotalBestScore(username) {
+        const userScores = this.getUserStats(username)?.scores || {};
+        return Object.values(userScores).reduce((total, score) => total + score, 0);
+    },
+
+    getTotalPlayTime(username) {
+        const userStats = this.getUserStats(username)?.gameStats || {};
+        let totalTime = 0;
+        Object.values(userStats).forEach(game => {
+            totalTime += game.totalPlayTime || 0;
+        });
+        return totalTime;
+    },
+
+    getTotalGamesPlayed(username) {
+        const userStats = this.getUserStats(username)?.gameStats || {};
+        let totalGames = 0;
+        Object.values(userStats).forEach(game => {
+            totalGames += game.gamesPlayed || 0;
+        });
+        return totalGames;
     }
 };
 
@@ -159,9 +316,6 @@ const gameStorage = {
     saveScore: (game, score) => StorageManager.saveScore(game, score),
     getScore: (game) => StorageManager.getScore(game),
     getAllScores: () => StorageManager.getScores(),
-    saveGameState: (game, state) => StorageManager.saveGameState(game, state),
-    getGameState: (game) => StorageManager.loadGameState(game),
-    clearGameState: (game) => StorageManager.deleteGameState(game),
     findUser: (username) => {
         const users = StorageManager.getUsers();
         return users.find(u => u.username === username) || null;
@@ -174,8 +328,20 @@ const gameStorage = {
         users.push(user);
         localStorage.setItem(StorageManager.KEYS.USERS, JSON.stringify(users));
     },
-    clearCurrentUser: () => StorageManager.logoutUser()
+    clearCurrentUser: () => StorageManager.logoutUser(),
+    
+    // Nouvelles fonctions
+    updateGameStats: (game, score, playTime = 0) => {
+        const user = StorageManager.getCurrentUser();
+        if (user) {
+            return StorageManager.updateUserStats(user.username, game, score, playTime);
+        }
+        return null;
+    },
+    getUserStats: (username) => StorageManager.getUserStats(username),
+    deleteUserStats: (username) => StorageManager.deleteUserStats(username)
 };
 
-// Rendre accessible globalement pour les anciens scripts
+// Rendre accessible globalement
 window.gameStorage = gameStorage;
+window.StorageManager = StorageManager;

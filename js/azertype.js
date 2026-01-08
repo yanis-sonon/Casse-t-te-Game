@@ -87,10 +87,10 @@ class AzerTypeGame {
                 </div>
 
                 <div class="controls">
-                    <button id="startBtn" class="btn btn-primary">
+                    <button id="azertypeStartBtn" class="btn btn-primary">
                         <i class="fas fa-play"></i> Démarrer
                     </button>
-                    <button id="pauseBtn" class="btn btn-secondary" disabled>
+                    <button id="azertypePauseBtn" class="btn btn-secondary" disabled>
                         <i class="fas fa-pause"></i> Pause
                     </button>
                     <div class="difficulty-selector">
@@ -121,10 +121,12 @@ class AzerTypeGame {
 
     bindEvents() {
         // Démarrer
-        document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+        const startBtn = document.getElementById('azertypeStartBtn');
+        if (startBtn) startBtn.addEventListener('click', () => this.startGame());
         
         // Pause
-        document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
+        const pauseBtn = document.getElementById('azertypePauseBtn');
+        if (pauseBtn) pauseBtn.addEventListener('click', () => this.togglePause());
         
         // Input
         const input = document.getElementById('wordInput');
@@ -161,8 +163,10 @@ class AzerTypeGame {
         input.focus();
         
         // Changer le bouton
-        document.getElementById('startBtn').disabled = true;
-        document.getElementById('pauseBtn').disabled = false;
+        const startBtnEl = document.getElementById('azertypeStartBtn');
+        const pauseBtnEl = document.getElementById('azertypePauseBtn');
+        if (startBtnEl) startBtnEl.disabled = true;
+        if (pauseBtnEl) pauseBtnEl.disabled = false;
         
         // Générer premier mot
         this.generateNewWord();
@@ -276,13 +280,19 @@ class AzerTypeGame {
     }
 
     updateDisplay() {
-        document.getElementById('level').textContent = this.level;
-        document.getElementById('combo').textContent = this.combo;
-        document.getElementById('streak').textContent = this.streak;
+        const levelEl = document.getElementById('level');
+        const comboEl = document.getElementById('combo');
+        const streakEl = document.getElementById('streak');
+        const currentScoreEl = document.getElementById('currentScore');
+        const timerEl = document.getElementById('timer');
+
+        if (levelEl) levelEl.textContent = this.level;
+        if (comboEl) comboEl.textContent = this.combo;
+        if (streakEl) streakEl.textContent = this.streak;
         
         // Mettre à jour le score et timer dans l'en-tête
-        document.getElementById('currentScore').textContent = `Score: ${this.score}`;
-        document.getElementById('timer').textContent = `Temps: ${this.timeLeft}s`;
+        if (currentScoreEl) currentScoreEl.textContent = `Score: ${this.score}`;
+        if (timerEl) timerEl.textContent = `Temps: ${this.timeLeft}s`;
     }
 
     updateComboDisplay() {
@@ -304,14 +314,16 @@ class AzerTypeGame {
         if (this.isPaused) {
             // Reprendre
             this.gameInterval = setInterval(() => this.updateGame(), 1000);
-            document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-pause"></i> Pause';
+            const pauseBtnEl2 = document.getElementById('azertypePauseBtn');
+            if (pauseBtnEl2) pauseBtnEl2.innerHTML = '<i class="fas fa-pause"></i> Pause';
             document.getElementById('wordInput').disabled = false;
             this.isPaused = false;
         } else {
             // Mettre en pause
             clearInterval(this.gameInterval);
             this.gameInterval = null;
-            document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-play"></i> Reprendre';
+            const pauseBtnEl3 = document.getElementById('azertypePauseBtn');
+            if (pauseBtnEl3) pauseBtnEl3.innerHTML = '<i class="fas fa-play"></i> Reprendre';
             document.getElementById('wordInput').disabled = true;
             this.isPaused = true;
             this.saveState();

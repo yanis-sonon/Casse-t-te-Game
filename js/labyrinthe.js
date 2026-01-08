@@ -27,6 +27,15 @@ class LabyrintheGame {
         this.exitOpen = false;
         this.gameStarted = false;
         this.difficulty = 'normal';
+        this.isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        this.isFullscreen = false;
+        this.isPaused = false;
+        
+        // Initialiser les énigmes
+        this.currentPuzzle = 1;
+        this.totalPuzzles = 5;
+        this.puzzleSolutions = [];
+        this.initPuzzles();
         
         this.init();
     }
@@ -38,49 +47,153 @@ class LabyrintheGame {
         this.loadSavedState();
     }
 
+    initPuzzles() {
+        this.puzzleSolutions = [
+            {
+                type: 'math',
+                problem: "Si A + B = 8, A + C = 13, B + D = 8, C - D = 6, que vaut A?",
+                solution: "5",
+                hint: "Essayez de résoudre le système d'équations"
+            },
+            {
+                type: 'pattern',
+                problem: "Complétez la série : 2, 6, 12, 20, 30, ?",
+                solution: "42",
+                hint: "Observez les différences entre les nombres"
+            },
+            {
+                type: 'logic',
+                problem: "Tous les chats sont des animaux. Certains animaux sont noirs. Conclusion?",
+                solution: "Certains chats peuvent être noirs",
+                hint: "Pensez aux ensembles logiques"
+            },
+            {
+                type: 'memory',
+                problem: "Mémorisez cette séquence : 7 4 9 2 5",
+                solution: "74925",
+                hint: "Essayez de la répéter plusieurs fois"
+            },
+            {
+                type: 'sequence',
+                problem: "Quel est le suivant : △, △△, △△△, △△△△, ?",
+                solution: "△△△△△",
+                hint: "Chaque terme ajoute un triangle"
+            }
+        ];
+    }
+
     renderGame() {
         const gameContent = document.getElementById('gameContent');
+        
+        // Interface mobile ou PC
+        const mobileControls = this.isMobile ? `
+            <div class="touch-controls">
+                <div class="touch-row">
+                    <button class="touch-btn touch-up" data-direction="up">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                </div>
+                <div class="touch-row">
+                    <button class="touch-btn touch-left" data-direction="left">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <button class="touch-btn touch-center" id="touchAction">
+                        <i class="fas fa-hand-point-up"></i>
+                    </button>
+                    <button class="touch-btn touch-right" data-direction="right">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+                <div class="touch-row">
+                    <button class="touch-btn touch-down" data-direction="down">
+                        <i class="fas fa-arrow-down"></i>
+                    </button>
+                </div>
+            </div>
+        ` : `
+            <div class="pc-instructions">
+                <div class="instruction">
+                    <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> : Déplacement
+                </div>
+                <div class="instruction">
+                    <kbd>Espace</kbd> : Pause / Action
+                </div>
+                <div class="instruction">
+                    <kbd>H</kbd> : Indice
+                </div>
+                <div class="instruction">
+                    <kbd>M</kbd> : Carte
+                </div>
+            </div>
+        `;
+        
         gameContent.innerHTML = `
-            <div class="game-container">
+            <div class="game-container ${this.isMobile ? 'mobile' : 'desktop'}">
                 <div class="maze-header">
-                    <div class="stat">
-                        <i class="fas fa-layer-group"></i>
-                        <span>Niveau: <strong id="level">${this.level}</strong></span>
+                    <div class="header-left">
+                        <button id="fullscreenBtn" class="btn btn-icon">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                        <div class="stat">
+                            <i class="fas fa-layer-group"></i>
+                            <span>Niveau: <strong id="level">${this.level}</strong></span>
+                        </div>
                     </div>
-                    <div class="stat">
-                        <i class="fas fa-key"></i>
-                        <span>Clés: <strong id="keys">${this.keys}/3</strong></span>
+                    
+                    <div class="header-center">
+                        <div class="stat">
+                            <i class="fas fa-key"></i>
+                            <span>Clés: <strong id="keys">${this.keys}/3</strong></span>
+                        </div>
+                        <div class="stat">
+                            <i class="fas fa-heart"></i>
+                            <span>Vies: <strong id="lives">${'❤️'.repeat(this.lives)}</strong></span>
+                        </div>
+                        <div class="stat">
+                            <i class="fas fa-coins"></i>
+                            <span>Pièces: <strong id="coins">${this.coins}</strong></span>
+                        </div>
                     </div>
-                    <div class="stat">
-                        <i class="fas fa-heart"></i>
-                        <span>Vies: <strong id="lives">${'❤️'.repeat(this.lives)}</strong></span>
-                    </div>
-                    <div class="stat">
-                        <i class="fas fa-coins"></i>
-                        <span>Pièces: <strong id="coins">${this.coins}</strong></span>
+                    
+                    <div class="header-right">
+                        <div class="stat">
+                            <i class="fas fa-clock"></i>
+                            <span id="timerDisplay">${Math.floor(this.timeLeft / 60)}:${(this.timeLeft % 60).toString().padStart(2, '0')}</span>
+                        </div>
                     </div>
                 </div>
 
                 <div class="maze-controls">
-                    <button id="startBtn" class="btn btn-primary">
-                        <i class="fas fa-play"></i> Démarrer l'aventure
-                    </button>
-                    <select id="difficultySelect" class="btn btn-secondary">
-                        <option value="facile">Facile</option>
-                        <option value="normal" selected>Normal</option>
-                        <option value="difficile">Difficile</option>
-                        <option value="expert">Expert</option>
-                    </select>
-                    <button id="hintBtn" class="btn btn-secondary" disabled>
-                        <i class="fas fa-eye"></i> Carte (15s)
-                    </button>
+                    <div class="controls-left">
+                        <button id="startBtn" class="btn btn-primary">
+                            <i class="fas fa-play"></i> Démarrer l'aventure
+                        </button>
+                        <select id="difficultySelect" class="btn btn-secondary">
+                            <option value="facile">Facile</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="difficile">Difficile</option>
+                            <option value="expert">Expert</option>
+                        </select>
+                    </div>
+                    
+                    <div class="controls-center">
+                        <button id="solveHintBtn" class="btn btn-hint" disabled>
+                            <i class="fas fa-lightbulb"></i> Indice (30s)
+                        </button>
+                    </div>
+                    
+                    <div class="controls-right">
+                        <button id="puzzleHintBtn" class="btn btn-secondary" disabled>
+                            <i class="fas fa-question-circle"></i> Aide (15s)
+                        </button>
+                    </div>
                 </div>
 
                 <div class="legend">
                     <h4><i class="fas fa-map"></i> Légende :</h4>
                     <div class="legend-items">
-                        <span class="legend-item"><span class="player">👤</span> Vous</span>
-                        <span class="legend-item"><span class="exit">🚪</span> Sortie</span>
+                        <span class="legend-item"><span class="player">🧩</span> Vous</span>
+                        <span class="legend-item"><span class="exit">🎯</span> Cible</span>
                         <span class="legend-item"><span class="coin">🪙</span> Pièce</span>
                         <span class="legend-item"><span class="key">🗝️</span> Clé</span>
                         <span class="legend-item"><span class="trap">💀</span> Piège</span>
@@ -88,30 +201,64 @@ class LabyrintheGame {
                         <span class="legend-item"><span class="enemy">👹</span> Ennemi</span>
                         <span class="legend-item"><span class="water">💧</span> Eau</span>
                         <span class="legend-item"><span class="fire">🔥</span> Feu</span>
-                        <span class="legend-item"><span class="chest">📦</span> Coffre</span>
                     </div>
                 </div>
 
-                <div class="maze-container">
-                    <div id="mazeGrid" class="maze-grid"></div>
+                <div class="maze-area">
+                    <div class="maze-container">
+                        <div id="mazeGrid" class="maze-grid"></div>
+                    </div>
+                    
+                    <div class="puzzle-panel">
+                        <div class="puzzle-header">
+                            <h4><i class="fas fa-puzzle-piece"></i> Énigme</h4>
+                            <div class="puzzle-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: ${(this.currentPuzzle/this.totalPuzzles)*100}%"></div>
+                                </div>
+                                <span>${this.currentPuzzle}/${this.totalPuzzles}</span>
+                            </div>
+                        </div>
+                        
+                        <div id="puzzleDisplay" class="puzzle-display">
+                            <div class="puzzle-empty">
+                                <i class="fas fa-puzzle-piece"></i>
+                                <p>Démarrez le jeu pour révéler l'énigme</p>
+                            </div>
+                        </div>
+                        
+                        <div class="puzzle-instructions">
+                            <h5><i class="fas fa-info-circle"></i> Comment jouer :</h5>
+                            <div id="puzzleInstructions">Trouvez la sortie en résolvant des énigmes !</div>
+                        </div>
+                    </div>
                 </div>
+
+                ${mobileControls}
 
                 <div class="game-info">
                     <div class="info-box">
-                        <h4><i class="fas fa-info-circle"></i> Objectif :</h4>
+                        <h4><i class="fas fa-brain"></i> Objectif :</h4>
                         <p>Trouvez 3 clés pour ouvrir la sortie. Atteignez la sortie ouverte avant la fin du temps !</p>
-                        <h4><i class="fas fa-gamepad"></i> Contrôles :</h4>
-                        <p>Flèches directionnelles ou ZQSD pour vous déplacer</p>
+                        <h4><i class="fas fa-trophy"></i> Stratégie :</h4>
+                        <p>Explorez le labyrinthe pour trouver les énigmes cachées.</p>
                     </div>
                     <div class="info-box">
-                        <h4><i class="fas fa-star"></i> Système de points :</h4>
-                        <ul>
-                            <li>Pièce: +10 points</li>
-                            <li>Clé: +50 points</li>
-                            <li>Coffre: +30 à +100 points</li>
-                            <li>Temps restant: x2 bonus</li>
-                            <li>Niveau: x100 bonus</li>
-                        </ul>
+                        <h4><i class="fas fa-star"></i> Points :</h4>
+                        <div class="points-grid">
+                            <div class="point-item">
+                                <span class="point-icon">🧠</span>
+                                <span>Énigme: +100 points</span>
+                            </div>
+                            <div class="point-item">
+                                <span class="point-icon">⏱️</span>
+                                <span>Temps: x2 bonus</span>
+                            </div>
+                            <div class="point-item">
+                                <span class="point-icon">🔢</span>
+                                <span>Niveau: x100 bonus</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -121,55 +268,212 @@ class LabyrintheGame {
         
         this.generateGrid();
         this.renderGrid();
+        this.updatePuzzleDisplay();
+    }
+
+    updatePuzzleDisplay() {
+        const puzzleDisplay = document.getElementById('puzzleDisplay');
+        const instructions = document.getElementById('puzzleInstructions');
+        
+        // Vérifier que currentPuzzle est valide et qu'il y a des énigmes
+        if (this.currentPuzzle > 0 && this.currentPuzzle <= this.totalPuzzles && 
+            this.puzzleSolutions.length > 0 && this.puzzleSolutions[this.currentPuzzle - 1]) {
+            
+            const puzzle = this.puzzleSolutions[this.currentPuzzle - 1];
+            
+            puzzleDisplay.innerHTML = `
+                <div class="puzzle-active puzzle-${puzzle.type}">
+                    <div class="puzzle-type">
+                        <i class="fas ${this.getPuzzleIcon(puzzle.type)}"></i>
+                        ${this.getPuzzleTypeName(puzzle.type)}
+                    </div>
+                    <div class="puzzle-problem">
+                        <h5>Énigme ${this.currentPuzzle}:</h5>
+                        <p>${puzzle.problem}</p>
+                    </div>
+                    <div class="puzzle-input">
+                        <input type="text" id="puzzleAnswer" placeholder="Votre réponse...">
+                        <button id="submitPuzzleBtn" class="btn btn-primary">
+                            <i class="fas fa-check"></i> Valider
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            instructions.innerHTML = `
+                <p>${puzzle.hint}</p>
+                <p><small>Chaque énigme résolue ouvre une partie du chemin</small></p>
+            `;
+            
+            // Ré-attacher les événements
+            setTimeout(() => {
+                const submitBtn = document.getElementById('submitPuzzleBtn');
+                const answerInput = document.getElementById('puzzleAnswer');
+                
+                if (submitBtn) {
+                    submitBtn.addEventListener('click', () => {
+                        this.checkPuzzleAnswer();
+                    });
+                }
+                
+                if (answerInput) {
+                    answerInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            this.checkPuzzleAnswer();
+                        }
+                    });
+                }
+            }, 100);
+            
+        } else {
+            puzzleDisplay.innerHTML = `
+                <div class="puzzle-empty">
+                    <i class="fas fa-puzzle-piece"></i>
+                    <p>${this.currentPuzzle === 0 ? 'Démarrez le jeu pour révéler l\'énigme' : 'Toutes les énigmes sont résolues !'}</p>
+                </div>
+            `;
+            instructions.innerHTML = `<p>Résolvez les énigmes pour progresser dans le labyrinthe.</p>`;
+        }
+    }
+
+    getPuzzleIcon(type) {
+        switch(type) {
+            case 'math': return 'fa-calculator';
+            case 'pattern': return 'fa-shapes';
+            case 'logic': return 'fa-brain';
+            case 'memory': return 'fa-memory';
+            case 'sequence': return 'fa-list-ol';
+            default: return 'fa-puzzle-piece';
+        }
+    }
+
+    getPuzzleTypeName(type) {
+        switch(type) {
+            case 'math': return 'Mathématiques';
+            case 'pattern': return 'Motifs';
+            case 'logic': return 'Logique';
+            case 'memory': return 'Mémoire';
+            case 'sequence': return 'Séquences';
+            default: return 'Énigme';
+        }
     }
 
     bindEvents() {
+        // Boutons de base
         document.getElementById('startBtn').addEventListener('click', () => this.startGame());
-        document.getElementById('hintBtn').addEventListener('click', () => this.showMapHint());
+        document.getElementById('solveHintBtn').addEventListener('click', () => this.showSolutionHint());
+        document.getElementById('puzzleHintBtn').addEventListener('click', () => this.showPuzzleHint());
         document.getElementById('difficultySelect').addEventListener('change', (e) => {
             this.difficulty = e.target.value;
         });
         
-        // Contrôles clavier
-        document.addEventListener('keydown', (e) => {
-            if (!this.gameStarted || !this.gameInterval) return;
-            
-            switch(e.key) {
-                case 'ArrowUp':
-                case 'z':
-                case 'Z':
-                    e.preventDefault();
-                    this.movePlayer(0, -1);
-                    break;
-                case 'ArrowDown':
-                case 's':
-                case 'S':
-                    e.preventDefault();
-                    this.movePlayer(0, 1);
-                    break;
-                case 'ArrowLeft':
-                case 'q':
-                case 'Q':
-                    e.preventDefault();
-                    this.movePlayer(-1, 0);
-                    break;
-                case 'ArrowRight':
-                case 'd':
-                case 'D':
-                    e.preventDefault();
-                    this.movePlayer(1, 0);
-                    break;
-                case ' ': // Pause avec espace
-                    e.preventDefault();
-                    this.togglePause();
-                    break;
-            }
+        // Plein écran
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        if (fullscreenBtn) {
+            fullscreenBtn.addEventListener('click', () => this.toggleFullscreen());
+        }
+        
+        // Contrôles clavier pour PC
+        if (!this.isMobile) {
+            document.addEventListener('keydown', (e) => this.handleKeyPress(e));
+        }
+        
+        // Contrôles tactiles pour mobile
+        if (this.isMobile) {
+            this.setupTouchControls();
+        }
+        
+        // Gestion plein écran
+        document.addEventListener('fullscreenchange', () => {
+            this.isFullscreen = !!document.fullscreenElement;
         });
         
         // Sauvegarde avant déchargement
         window.addEventListener('beforeunload', () => {
             if (this.gameInterval) this.saveState();
         });
+    }
+
+    setupTouchControls() {
+        const touchButtons = document.querySelectorAll('.touch-btn[data-direction]');
+        touchButtons.forEach(btn => {
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const direction = btn.dataset.direction;
+                this.handleTouchDirection(direction);
+            });
+            
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                const direction = btn.dataset.direction;
+                this.handleTouchDirection(direction);
+            });
+        });
+        
+        // Bouton d'action
+        const touchAction = document.getElementById('touchAction');
+        if (touchAction) {
+            touchAction.addEventListener('click', () => {
+                this.handleActionButton();
+            });
+        }
+    }
+
+    handleTouchDirection(direction) {
+        if (!this.gameStarted || !this.gameInterval) return;
+        
+        switch(direction) {
+            case 'up': this.movePlayer(0, -1); break;
+            case 'down': this.movePlayer(0, 1); break;
+            case 'left': this.movePlayer(-1, 0); break;
+            case 'right': this.movePlayer(1, 0); break;
+        }
+    }
+
+    handleActionButton() {
+        if (!this.gameStarted || !this.gameInterval) return;
+        this.showMessage('Action spéciale !', 'info');
+    }
+
+    handleKeyPress(e) {
+        if (!this.gameStarted || !this.gameInterval) return;
+        
+        switch(e.key.toLowerCase()) {
+            case 'arrowup':
+            case 'z':
+            case 'w':
+                e.preventDefault();
+                this.movePlayer(0, -1);
+                break;
+            case 'arrowdown':
+            case 's':
+                e.preventDefault();
+                this.movePlayer(0, 1);
+                break;
+            case 'arrowleft':
+            case 'q':
+            case 'a':
+                e.preventDefault();
+                this.movePlayer(-1, 0);
+                break;
+            case 'arrowright':
+            case 'd':
+                e.preventDefault();
+                this.movePlayer(1, 0);
+                break;
+            case ' ': // Espace pour pause
+                e.preventDefault();
+                this.togglePause();
+                break;
+            case 'h': // Indice
+                e.preventDefault();
+                this.showPuzzleHint();
+                break;
+            case 'm': // Carte
+                e.preventDefault();
+                this.showMapHint();
+                break;
+        }
     }
 
     generateGrid() {
@@ -206,10 +510,10 @@ class LabyrintheGame {
             }
         }
         
-        // Générer un labyrinthe procédural
+        // Générer un labyrinthe
         this.generateMaze();
         
-        // Ajouter des murs supplémentaires selon la difficulté
+        // Ajouter des murs supplémentaires
         this.addRandomWalls(cfg.walls);
         
         // Position du joueur
@@ -235,7 +539,7 @@ class LabyrintheGame {
     }
 
     generateMaze() {
-        // Algorithme de Prim pour générer un labyrinthe
+        // Algorithme simple pour générer un labyrinthe
         const walls = [];
         const visited = Array(this.gridSize).fill().map(() => Array(this.gridSize).fill(false));
         
@@ -257,16 +561,13 @@ class LabyrintheGame {
             
             if (x >= 1 && x < this.gridSize - 1 && y >= 1 && y < this.gridSize - 1) {
                 if (!visited[y][x]) {
-                    // Connecter la cellule
                     visited[y][x] = true;
                     this.grid[y][x] = 'empty';
                     
-                    // Enlever le mur entre les deux cellules
                     const wallX = Math.floor((x + fromX) / 2);
                     const wallY = Math.floor((y + fromY) / 2);
                     this.grid[wallY][wallX] = 'empty';
                     
-                    // Ajouter les nouveaux murs
                     this.addWalls(x, y, walls, visited);
                 }
             }
@@ -433,7 +734,7 @@ class LabyrintheGame {
     }
 
     ensurePath() {
-        // Utiliser BFS pour vérifier l'accessibilité
+        // Vérifier l'accessibilité avec BFS
         const visited = Array(this.gridSize).fill().map(() => Array(this.gridSize).fill(false));
         const queue = [{ x: this.playerPosition.x, y: this.playerPosition.y }];
         const directions = [
@@ -448,7 +749,6 @@ class LabyrintheGame {
         while (queue.length > 0) {
             const current = queue.shift();
             
-            // Si on atteint la sortie
             if (current.x === this.exitPosition.x && current.y === this.exitPosition.y) {
                 return true;
             }
@@ -466,13 +766,12 @@ class LabyrintheGame {
             }
         }
         
-        // Si pas de chemin, créer un passage direct
+        // Créer un chemin d'urgence
         this.createEmergencyPath();
         return false;
     }
 
     createEmergencyPath() {
-        // Créer un chemin direct du joueur à la sortie
         let x = this.playerPosition.x;
         let y = this.playerPosition.y;
         
@@ -490,6 +789,8 @@ class LabyrintheGame {
 
     renderGrid() {
         const mazeGrid = document.getElementById('mazeGrid');
+        if (!mazeGrid) return;
+        
         mazeGrid.innerHTML = '';
         mazeGrid.style.gridTemplateColumns = `repeat(${this.gridSize}, 1fr)`;
         
@@ -505,22 +806,22 @@ class LabyrintheGame {
                 
                 switch(this.grid[y][x]) {
                     case 'wall':
-                        cellContent.innerHTML = '█';
+                        cellContent.innerHTML = '🧱';
                         cellContent.title = 'Mur infranchissable';
                         cell.classList.add('wall');
                         break;
                     case 'player':
-                        cellContent.innerHTML = '👤';
+                        cellContent.innerHTML = '🧩';
                         cellContent.title = 'Vous';
                         cell.classList.add('player');
                         break;
                     case 'exit':
-                        cellContent.innerHTML = this.exitOpen ? '🚪' : '🔒';
+                        cellContent.innerHTML = this.exitOpen ? '🎯' : '🔒';
                         cellContent.title = this.exitOpen ? 'Sortie (ouverte)' : 'Sortie (verrouillée)';
                         cell.classList.add('exit');
                         break;
                     case 'openExit':
-                        cellContent.innerHTML = '🚪';
+                        cellContent.innerHTML = '🎯';
                         cellContent.title = 'Sortie ouverte';
                         cell.classList.add('open-exit');
                         break;
@@ -588,15 +889,23 @@ class LabyrintheGame {
         this.level = 1;
         this.timeLeft = 600;
         this.exitOpen = false;
+        this.currentPuzzle = 1;
         
         // Activer les boutons
-        document.getElementById('hintBtn').disabled = false;
-        document.getElementById('startBtn').disabled = true;
-        document.getElementById('difficultySelect').disabled = true;
+        const solveHintBtn = document.getElementById('solveHintBtn');
+        const puzzleHintBtn = document.getElementById('puzzleHintBtn');
+        const startBtn = document.getElementById('startBtn');
+        const difficultySelect = document.getElementById('difficultySelect');
+        
+        if (solveHintBtn) solveHintBtn.disabled = false;
+        if (puzzleHintBtn) puzzleHintBtn.disabled = false;
+        if (startBtn) startBtn.disabled = true;
+        if (difficultySelect) difficultySelect.disabled = true;
         
         // Générer un nouveau labyrinthe
         this.generateGrid();
         this.renderGrid();
+        this.updatePuzzleDisplay();
         
         // Démarrer le timer
         this.gameInterval = setInterval(() => {
@@ -620,6 +929,11 @@ class LabyrintheGame {
         
         this.updateDisplay();
         this.showMessage(`Niveau ${this.level} - Trouvez 3 clés pour ouvrir la sortie !`, 'info');
+        
+        // Plein écran sur mobile
+        if (this.isMobile && !this.isFullscreen) {
+            this.toggleFullscreen();
+        }
     }
 
     movePlayer(dx, dy) {
@@ -686,7 +1000,6 @@ class LabyrintheGame {
                 this.showMessage('Clé trouvée ! +50 points', 'success');
                 this.grid[y][x] = 'player';
                 
-                // Vérifier si on a assez de clés
                 if (this.keys >= 3 && !this.exitOpen) {
                     this.exitOpen = true;
                     this.grid[this.exitPosition.y][this.exitPosition.x] = 'openExit';
@@ -726,11 +1039,7 @@ class LabyrintheGame {
             case 'exit':
                 if (!this.exitOpen) {
                     this.showMessage('La sortie est verrouillée. Trouvez 3 clés !', 'warning');
-                    // Revenir à la position précédente
                     this.grid[y][x] = 'exit';
-                    this.playerPosition.x -= dx;
-                    this.playerPosition.y -= dy;
-                    this.grid[this.playerPosition.y][this.playerPosition.x] = 'player';
                 } else {
                     this.completeLevel();
                 }
@@ -742,7 +1051,6 @@ class LabyrintheGame {
     }
 
     handleTeleport(x, y) {
-        // Trouver le téléporteur correspondant
         for (const teleporter of this.teleporters) {
             if ((teleporter.entry.x === x && teleporter.entry.y === y) ||
                 (teleporter.exit.x === x && teleporter.exit.y === y)) {
@@ -751,12 +1059,10 @@ class LabyrintheGame {
                     ? teleporter.exit 
                     : teleporter.entry;
                 
-                // Téléporter
                 this.grid[y][x] = 'teleporter';
                 this.playerPosition.x = destination.x;
                 this.playerPosition.y = destination.y;
                 
-                // Vérifier la case de destination
                 const destCell = this.grid[destination.y][destination.x];
                 if (destCell !== 'teleporter') {
                     this.grid[destination.y][destination.x] = 'player';
@@ -769,7 +1075,6 @@ class LabyrintheGame {
     }
 
     handleChest(x, y) {
-        // 70% de chance d'obtenir une clé
         if (Math.random() < 0.7) {
             this.keys++;
             this.score += 100;
@@ -788,6 +1093,68 @@ class LabyrintheGame {
         this.grid[y][x] = 'player';
     }
 
+    checkPuzzleAnswer() {
+        const answerInput = document.getElementById('puzzleAnswer');
+        if (!answerInput) return;
+        
+        const answer = answerInput.value.trim();
+        
+        if (!answer) {
+            this.showMessage('Veuillez entrer une réponse', 'error');
+            return;
+        }
+        
+        if (this.currentPuzzle > 0 && this.currentPuzzle <= this.puzzleSolutions.length) {
+            const puzzle = this.puzzleSolutions[this.currentPuzzle - 1];
+            
+            if (answer.toLowerCase() === puzzle.solution.toLowerCase()) {
+                const puzzlePoints = 100 + (this.currentPuzzle * 50);
+                this.score += puzzlePoints;
+                this.currentPuzzle++;
+                
+                this.showMessage(`Énigme résolue ! +${puzzlePoints} points`, 'success');
+                
+                this.openPathSegment();
+                
+                if (this.currentPuzzle > this.totalPuzzles) {
+                    this.exitOpen = true;
+                    if (this.grid[this.exitPosition.y]) {
+                        this.grid[this.exitPosition.y][this.exitPosition.x] = 'openExit';
+                    }
+                    this.showMessage('Toutes les énigmes sont résolues ! La sortie est ouverte !', 'success');
+                }
+                
+                this.updatePuzzleDisplay();
+                answerInput.value = '';
+            } else {
+                this.timeLeft -= 15;
+                this.showMessage('Mauvaise réponse ! -15 secondes', 'error');
+            }
+            
+            this.updateDisplay();
+        }
+    }
+
+    openPathSegment() {
+        const directions = [
+            { dx: 1, dy: 0 },
+            { dx: -1, dy: 0 },
+            { dx: 0, dy: 1 },
+            { dx: 0, dy: -1 }
+        ];
+        
+        for (let i = 0; i < 3; i++) {
+            const x = Math.floor(Math.random() * (this.gridSize - 2)) + 1;
+            const y = Math.floor(Math.random() * (this.gridSize - 2)) + 1;
+            
+            if (this.grid[y] && this.grid[y][x] === 'wall') {
+                this.grid[y][x] = 'empty';
+            }
+        }
+        
+        this.renderGrid();
+    }
+
     moveEnemies() {
         if (!this.gameStarted || !this.gameInterval) return;
         
@@ -799,21 +1166,17 @@ class LabyrintheGame {
         ];
         
         for (const enemy of this.enemies) {
-            // Enlever l'ennemi de sa position actuelle
             if (this.grid[enemy.y][enemy.x] === 'enemy') {
                 this.grid[enemy.y][enemy.x] = 'empty';
             }
             
-            // Déterminer la nouvelle direction
             if (enemy.pattern === 'random' || Math.random() > 0.7) {
                 enemy.direction = directions[Math.floor(Math.random() * directions.length)];
             }
             
-            // Calculer la nouvelle position
             const newX = enemy.x + enemy.direction.dx * enemy.speed;
             const newY = enemy.y + enemy.direction.dy * enemy.speed;
             
-            // Vérifier si la position est valide
             if (newX >= 1 && newX < this.gridSize - 1 && 
                 newY >= 1 && newY < this.gridSize - 1 &&
                 this.grid[newY][newX] !== 'wall' &&
@@ -824,14 +1187,12 @@ class LabyrintheGame {
                 enemy.y = newY;
             }
             
-            // Vérifier la collision avec le joueur
             if (enemy.x === this.playerPosition.x && enemy.y === this.playerPosition.y) {
                 this.lives--;
                 this.showMessage('Un ennemi vous a attaqué ! -1 vie', 'error');
                 this.checkGameOver();
             }
             
-            // Replacer l'ennemi
             if (this.grid[enemy.y][enemy.x] === 'empty') {
                 this.grid[enemy.y][enemy.x] = 'enemy';
             }
@@ -843,23 +1204,95 @@ class LabyrintheGame {
     updateEffects() {
         if (!this.gameStarted || !this.gameInterval) return;
         
-        // Faire clignoter les téléporteurs
         const teleporters = document.querySelectorAll('.teleporter');
         teleporters.forEach(tp => {
             tp.style.opacity = tp.style.opacity === '0.5' ? '1' : '0.5';
         });
         
-        // Animer les ennemis
         const enemies = document.querySelectorAll('.enemy');
         enemies.forEach(enemy => {
             enemy.style.transform = `translate(${Math.random() * 2 - 1}px, ${Math.random() * 2 - 1}px)`;
         });
         
-        // Animer le feu
         const fires = document.querySelectorAll('.fire');
         fires.forEach(fire => {
             fire.style.fontSize = `${Math.random() * 0.2 + 0.9}em`;
         });
+    }
+
+    showSolutionHint() {
+        if (this.timeLeft <= 30) {
+            this.showMessage('Pas assez de temps pour un indice !', 'error');
+            return;
+        }
+        
+        this.timeLeft -= 30;
+        
+        if (this.currentPuzzle > 0 && this.currentPuzzle <= this.puzzleSolutions.length) {
+            const puzzle = this.puzzleSolutions[this.currentPuzzle - 1];
+            this.showMessage(`Indice : ${puzzle.hint} (-30 secondes)`, 'info');
+        }
+        
+        this.updateDisplay();
+    }
+
+    showPuzzleHint() {
+        if (this.timeLeft <= 15) {
+            this.showMessage('Pas assez de temps pour un indice !', 'error');
+            return;
+        }
+        
+        this.timeLeft -= 15;
+        
+        const cells = document.querySelectorAll('.maze-cell');
+        cells.forEach(cell => {
+            const x = parseInt(cell.dataset.x);
+            const y = parseInt(cell.dataset.y);
+            
+            if (this.grid[y] && this.grid[y][x] === 'wall') {
+                cell.style.backgroundColor = 'rgba(46, 64, 87, 0.8)';
+            }
+        });
+        
+        this.showMessage('Carte révélée pendant 3 secondes ! -15s', 'info');
+        
+        setTimeout(() => {
+            this.renderGrid();
+        }, 3000);
+        
+        this.updateDisplay();
+    }
+
+    toggleFullscreen() {
+        const gameContainer = document.querySelector('.game-container');
+        
+        if (!document.fullscreenElement) {
+            if (gameContainer.requestFullscreen) {
+                gameContainer.requestFullscreen();
+            } else if (gameContainer.webkitRequestFullscreen) {
+                gameContainer.webkitRequestFullscreen();
+            } else if (gameContainer.msRequestFullscreen) {
+                gameContainer.msRequestFullscreen();
+            }
+            this.isFullscreen = true;
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            if (fullscreenBtn) {
+                fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i>';
+            }
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            } else if (document.msExitFullscreen) {
+                document.msExitFullscreen();
+            }
+            this.isFullscreen = false;
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            if (fullscreenBtn) {
+                fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i>';
+            }
+        }
     }
 
     showMapHint() {
@@ -870,13 +1303,12 @@ class LabyrintheGame {
         
         this.timeLeft -= 15;
         
-        // Révéler temporairement le labyrinthe
         const cells = document.querySelectorAll('.maze-cell');
         cells.forEach(cell => {
             const x = parseInt(cell.dataset.x);
             const y = parseInt(cell.dataset.y);
             
-            if (this.grid[y][x] === 'wall') {
+            if (this.grid[y] && this.grid[y][x] === 'wall') {
                 cell.style.backgroundColor = 'rgba(46, 64, 87, 0.8)';
             }
         });
@@ -891,7 +1323,6 @@ class LabyrintheGame {
     }
 
     completeLevel() {
-        // Calculer le score du niveau
         const timeBonus = Math.max(0, this.timeLeft) * 2;
         const coinBonus = this.coins * 5;
         const keyBonus = this.keys * 50;
@@ -902,31 +1333,32 @@ class LabyrintheGame {
         
         this.showMessage(`Niveau ${this.level} terminé ! Bonus: ${timeBonus + coinBonus + keyBonus + levelBonus + moveBonus} points`, 'success');
         
-        // Passer au niveau suivant
         this.level++;
         
-        // Augmenter la difficulté
         if (this.level % 3 === 0) {
             const difficulties = ['facile', 'normal', 'difficile', 'expert'];
             const currentIndex = difficulties.indexOf(this.difficulty);
             if (currentIndex < difficulties.length - 1) {
                 this.difficulty = difficulties[currentIndex + 1];
-                document.getElementById('difficultySelect').value = this.difficulty;
+                const difficultySelect = document.getElementById('difficultySelect');
+                if (difficultySelect) {
+                    difficultySelect.value = this.difficulty;
+                }
             }
         }
         
-        // Réinitialiser pour le prochain niveau
         this.timeLeft = 600 + (this.level * 30);
         this.coins = 0;
         this.keys = 0;
         this.moves = 0;
         this.lives = Math.min(5, this.lives + 1);
         this.exitOpen = false;
+        this.currentPuzzle = 1;
         
-        // Générer un nouveau labyrinthe
         setTimeout(() => {
             this.generateGrid();
             this.renderGrid();
+            this.updatePuzzleDisplay();
             this.updateDisplay();
             
             this.showMessage(`Niveau ${this.level} - ${this.difficulty.charAt(0).toUpperCase() + this.difficulty.slice(1)}`, 'info');
@@ -949,12 +1381,10 @@ class LabyrintheGame {
         this.enemyInterval = null;
         this.effectsInterval = null;
         
-        // Sauvegarder le score
         if (typeof StorageManager !== 'undefined') {
             StorageManager.saveScore('labyrinthe', this.score);
         }
         
-        // Calculer les statistiques
         const totalBonuses = {
             pièces: this.coins * 10,
             clés: this.keys * 50,
@@ -965,7 +1395,6 @@ class LabyrintheGame {
         
         const totalScore = Object.values(totalBonuses).reduce((a, b) => a + b, 0);
         
-        // Afficher l'écran de fin
         document.getElementById('gameContent').innerHTML = `
             <div class="game-over">
                 <h2>${reason === 'Plus de vies !' ? '💀' : '⏱️'} ${reason}</h2>
@@ -1047,14 +1476,26 @@ class LabyrintheGame {
         if (!this.gameInterval) return;
         
         if (this.isPaused) {
-            // Reprendre
-            this.gameInterval = setInterval(() => this.updateTimer(), 1000);
-            this.enemyInterval = setInterval(() => this.moveEnemies(), 2000);
-            this.effectsInterval = setInterval(() => this.updateEffects(), 500);
+            this.gameInterval = setInterval(() => {
+                this.timeLeft--;
+                this.updateDisplay();
+                
+                if (this.timeLeft <= 0) {
+                    this.gameOver('Temps écoulé !');
+                }
+            }, 1000);
+            
+            this.enemyInterval = setInterval(() => {
+                this.moveEnemies();
+            }, 2000);
+            
+            this.effectsInterval = setInterval(() => {
+                this.updateEffects();
+            }, 500);
+            
             this.isPaused = false;
             this.showMessage('Jeu repris', 'info');
         } else {
-            // Pause
             clearInterval(this.gameInterval);
             clearInterval(this.enemyInterval);
             clearInterval(this.effectsInterval);
@@ -1065,25 +1506,50 @@ class LabyrintheGame {
     }
 
     updateDisplay() {
-        document.getElementById('level').textContent = this.level;
-        document.getElementById('keys').textContent = `${this.keys}/3`;
-        document.getElementById('coins').textContent = this.coins;
-        
-        // Mettre à jour les vies
+        const levelElement = document.getElementById('level');
+        const keysElement = document.getElementById('keys');
+        const coinsElement = document.getElementById('coins');
         const livesElement = document.getElementById('lives');
-        let livesHTML = '';
-        for (let i = 0; i < 5; i++) {
-            livesHTML += i < this.lives ? '❤️' : '🖤';
-        }
-        livesElement.innerHTML = livesHTML;
+        const timerDisplay = document.getElementById('timerDisplay');
+        const puzzleCount = document.getElementById('puzzleCount');
         
-        // Mettre à jour l'en-tête
-        document.getElementById('currentScore').textContent = `Score: ${this.score}`;
-        document.getElementById('timer').textContent = `Temps: ${Math.floor(this.timeLeft / 60)}:${(this.timeLeft % 60).toString().padStart(2, '0')}`;
+        if (levelElement) levelElement.textContent = this.level;
+        if (keysElement) keysElement.textContent = `${this.keys}/3`;
+        if (coinsElement) coinsElement.textContent = this.coins;
+        
+        if (livesElement) {
+            let livesHTML = '';
+            for (let i = 0; i < 5; i++) {
+                livesHTML += i < this.lives ? '❤️' : '🖤';
+            }
+            livesElement.innerHTML = livesHTML;
+        }
+        
+        if (timerDisplay) {
+            const minutes = Math.floor(this.timeLeft / 60);
+            const seconds = this.timeLeft % 60;
+            timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        if (puzzleCount) {
+            puzzleCount.textContent = `${this.currentPuzzle}/${this.totalPuzzles}`;
+        }
+        
+        const currentScoreElement = document.getElementById('currentScore');
+        const timerElement = document.getElementById('timer');
+        
+        if (currentScoreElement) currentScoreElement.textContent = `Score: ${this.score}`;
+        if (timerElement) {
+            const minutes = Math.floor(this.timeLeft / 60);
+            const seconds = this.timeLeft % 60;
+            timerElement.textContent = `Temps: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
     }
 
     showMessage(text, type) {
         const message = document.getElementById('message');
+        if (!message) return;
+        
         message.textContent = text;
         message.className = `message message-${type}`;
         message.style.display = 'block';
@@ -1106,6 +1572,7 @@ class LabyrintheGame {
                 this.moves = saved.moves || 0;
                 this.exitOpen = saved.exitOpen || false;
                 this.difficulty = saved.difficulty || 'normal';
+                this.currentPuzzle = saved.currentPuzzle || 1;
                 
                 this.updateDisplay();
                 
@@ -1128,6 +1595,7 @@ class LabyrintheGame {
                 moves: this.moves,
                 exitOpen: this.exitOpen,
                 difficulty: this.difficulty,
+                currentPuzzle: this.currentPuzzle,
                 playerPosition: this.playerPosition
             });
         }
